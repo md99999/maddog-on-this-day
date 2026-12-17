@@ -17,8 +17,8 @@ class OnThisDay_Admin {
 
 	public static function add_settings_page() {
 		add_options_page(
-			__( 'On This Day', 'on-this-day' ),
-			__( 'On This Day', 'on-this-day' ),
+			__( 'On This Day', 'maddog-on-this-day' ),
+			__( 'On This Day', 'maddog-on-this-day' ),
 			'manage_options',
 			'on-this-day',
 			array( __CLASS__, 'render_settings_page' )
@@ -60,7 +60,7 @@ class OnThisDay_Admin {
 
 		add_settings_field(
 			'onthisday_default_count',
-			__( 'Number of items to display', 'on-this-day' ),
+			__( 'Number of items to display', 'maddog-on-this-day' ),
 			array( __CLASS__, 'render_count_field' ),
 			'on-this-day',
 			'onthisday_main'
@@ -68,7 +68,7 @@ class OnThisDay_Admin {
 
 		add_settings_field(
 			'onthisday_faith_keywords',
-			__( 'Faith keywords', 'on-this-day' ),
+			__( 'Faith keywords', 'maddog-on-this-day' ),
 			array( __CLASS__, 'render_keywords_field' ),
 			'on-this-day',
 			'onthisday_main'
@@ -76,7 +76,7 @@ class OnThisDay_Admin {
 
 		add_settings_field(
 			'onthisday_transparent_bg',
-			__( 'Background', 'on-this-day' ),
+			__( 'Background', 'maddog-on-this-day' ),
 			array( __CLASS__, 'render_transparent_field' ),
 			'on-this-day',
 			'onthisday_main'
@@ -97,10 +97,10 @@ class OnThisDay_Admin {
 		?>
 		<label>
 			<input type="checkbox" name="onthisday_transparent_bg" value="1" <?php checked( self::transparent_background() ); ?>>
-			<?php esc_html_e( 'Transparent background', 'on-this-day' ); ?>
+			<?php esc_html_e( 'Transparent background', 'maddog-on-this-day' ); ?>
 		</label>
 		<p class="description">
-			<?php esc_html_e( 'The plugin sets no background of its own; any colour behind the list comes from your theme. Tick this to clear the background on the list and on the On This Day widget box, so the page behind shows through.', 'on-this-day' ); ?>
+			<?php esc_html_e( 'The plugin sets no background of its own; any colour behind the list comes from your theme. Tick this to clear the background on the list and on the On This Day widget box, so the page behind shows through.', 'maddog-on-this-day' ); ?>
 		</p>
 		<?php
 	}
@@ -122,7 +122,7 @@ class OnThisDay_Admin {
 		?>
 		<textarea name="onthisday_faith_keywords" rows="3" cols="60" class="large-text"><?php echo esc_textarea( $keywords ); ?></textarea>
 		<p class="description">
-			<?php esc_html_e( 'Comma-separated, whole words, not case-sensitive. An entry counts as faith-related when its text, or a Wikipedia article it links to, contains one of these words. Clear the box and save to restore the defaults.', 'on-this-day' ); ?>
+			<?php esc_html_e( 'Comma-separated, whole words, not case-sensitive. An entry counts as faith-related when its text, or a Wikipedia article it links to, contains one of these words. Clear the box and save to restore the defaults.', 'maddog-on-this-day' ); ?>
 		</p>
 		<?php
 	}
@@ -144,7 +144,7 @@ class OnThisDay_Admin {
 		?>
 		<input type="number" min="1" max="100" name="onthisday_default_count" value="<?php echo esc_attr( $count ); ?>">
 		<p class="description">
-			<?php esc_html_e( 'Default number of events shown by the [on_this_day] shortcode and widget (1-100). The same number of people born on this day is shown below the events. A shortcode\'s count="" attribute overrides this for that instance.', 'on-this-day' ); ?>
+			<?php esc_html_e( 'Default number of events shown by the [on_this_day] shortcode and widget (1-100). The same number of people born on this day is shown below the events. A shortcode\'s count="" attribute overrides this for that instance.', 'maddog-on-this-day' ); ?>
 		</p>
 		<?php
 	}
@@ -153,11 +153,11 @@ class OnThisDay_Admin {
 		// WordPress already checks this before calling the page; checked again so the page and the
 		// install health panel (which shows server paths) can never render for anyone else.
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'Sorry, you are not allowed to manage options for this site.', 'on-this-day' ), 403 );
+			wp_die( esc_html__( 'Sorry, you are not allowed to manage options for this site.', 'maddog-on-this-day' ), 403 );
 		}
 		?>
 		<div class="wrap">
-			<h1><?php esc_html_e( 'On This Day Settings', 'on-this-day' ); ?></h1>
+			<h1><?php esc_html_e( 'On This Day Settings', 'maddog-on-this-day' ); ?></h1>
 			<form action="options.php" method="post">
 				<?php
 				settings_fields( 'onthisday_settings' );
@@ -166,17 +166,17 @@ class OnThisDay_Admin {
 				?>
 			</form>
 			<hr>
-			<p><?php esc_html_e( 'Add the events list to any page or post with this shortcode:', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'Add the events list to any page or post with this shortcode:', 'maddog-on-this-day' ); ?></p>
 			<p><code>[on_this_day]</code></p>
-			<p><?php esc_html_e( 'Optionally override the count for a single instance:', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'Optionally override the count for a single instance:', 'maddog-on-this-day' ); ?></p>
 			<p><code>[on_this_day count="10"]</code></p>
-			<p><?php esc_html_e( 'Faith entries: by default about a third of each list are faith-related entries (when the day has them) and the rest are random. To put faith entries first and fill the rest at random:', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'Faith entries: by default about a third of each list are faith-related entries (when the day has them) and the rest are random. To put faith entries first and fill the rest at random:', 'maddog-on-this-day' ); ?></p>
 			<p><code>[on_this_day faith="1"]</code></p>
-			<p><?php esc_html_e( 'To show only faith-related entries ("Nothing to Report Today" when a section has none):', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'To show only faith-related entries ("Nothing to Report Today" when a section has none):', 'maddog-on-this-day' ); ?></p>
 			<p><code>[on_this_day onlyfaith="1"]</code></p>
-			<p><?php esc_html_e( 'Both of those add a "Today in the Church" section (the day\'s church calendar and feast days). To leave it out, or to add it to the default mix:', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'Both of those add a "Today in the Church" section (the day\'s church calendar and feast days). To leave it out, or to add it to the default mix:', 'maddog-on-this-day' ); ?></p>
 			<p><code>[on_this_day faith="1" church="0"]</code> &nbsp; <code>[on_this_day church="1"]</code></p>
-			<p><?php esc_html_e( 'The same content is also available as the "On This Day" widget under Appearance > Widgets.', 'on-this-day' ); ?></p>
+			<p><?php esc_html_e( 'The same content is also available as the "On This Day" widget under Appearance > Widgets.', 'maddog-on-this-day' ); ?></p>
 			<?php self::render_health_panel(); ?>
 		</div>
 		<?php
@@ -187,14 +187,14 @@ class OnThisDay_Admin {
 		?>
 		<hr>
 		<div style="max-width:860px;background:#fff;padding:1px 20px 10px;<?php echo $issues ? 'border-left:4px solid #d63638;' : 'border-left:4px solid #00a32a;'; ?>">
-			<h2><?php esc_html_e( 'Install health', 'on-this-day' ); ?></h2>
+			<h2><?php esc_html_e( 'Install health', 'maddog-on-this-day' ); ?></h2>
 			<p class="description">
-				<?php esc_html_e( 'How this copy of the plugin was installed, and whether that will cause trouble later.', 'on-this-day' ); ?>
-				<?php esc_html_e( 'Installed from', 'on-this-day' ); ?> <code><?php echo esc_html( OnThisDay_Health::folder() ); ?></code>.
+				<?php esc_html_e( 'How this copy of the plugin was installed, and whether that will cause trouble later.', 'maddog-on-this-day' ); ?>
+				<?php esc_html_e( 'Installed from', 'maddog-on-this-day' ); ?> <code><?php echo esc_html( OnThisDay_Health::folder() ); ?></code>.
 			</p>
 			<?php if ( ! $issues ) : ?>
-				<p><strong><?php esc_html_e( 'Nothing to report.', 'on-this-day' ); ?></strong>
-					<?php esc_html_e( 'The plugin is in the folder updates expect, there is only one copy of it, and no repository metadata is sitting in your web root.', 'on-this-day' ); ?></p>
+				<p><strong><?php esc_html_e( 'Nothing to report.', 'maddog-on-this-day' ); ?></strong>
+					<?php esc_html_e( 'The plugin is in the folder updates expect, there is only one copy of it, and no repository metadata is sitting in your web root.', 'maddog-on-this-day' ); ?></p>
 			<?php else : ?>
 				<?php foreach ( $issues as $issue ) : ?>
 					<h3 style="color:<?php echo 'error' === $issue['level'] ? '#d63638' : '#996800'; ?>"><?php echo esc_html( $issue['title'] ); ?></h3>
@@ -202,8 +202,8 @@ class OnThisDay_Admin {
 				<?php endforeach; ?>
 			<?php endif; ?>
 			<p class="description">
-				<?php esc_html_e( 'Building an installable zip from the repository is covered in the plugin\'s', 'on-this-day' ); ?>
-				<a href="<?php echo esc_url( OnThisDay_Health::BUILD_DOCS_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'README on GitHub', 'on-this-day' ); ?></a>.
+				<?php esc_html_e( 'Building an installable zip from the repository is covered in the plugin\'s', 'maddog-on-this-day' ); ?>
+				<a href="<?php echo esc_url( OnThisDay_Health::BUILD_DOCS_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'README on GitHub', 'maddog-on-this-day' ); ?></a>.
 			</p>
 		</div>
 		<?php

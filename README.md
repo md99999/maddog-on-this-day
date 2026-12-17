@@ -138,7 +138,7 @@ Building with `git archive` (below) is strongly preferred. If you make the zip m
 - logs, backups and scratch files: `*.log`, `*.bak`, `*.orig`, `*.rej`, `*.swp`
 - anything of your own: notes, test files, credentials or `.env` files
 
-What belongs in the zip is `on-this-day.php`, `uninstall.php`, `LICENSE`, `.htaccess`, the `index.php` files, and the `includes/` and `assets/` folders. Put them inside a single top-level folder named `maddog-on-this-day`, so the zip contains `maddog-on-this-day/on-this-day.php`. Check the finished zip by opening it before you upload. The plugin's Install health panel will warn you if a stray `.git`, `.gitignore` or `.gitattributes` slips through.
+What belongs in the zip is `on-this-day.php`, `uninstall.php`, `readme.txt`, `LICENSE`, `.htaccess`, the `index.php` files, and the `includes/` and `assets/` folders. Put them inside a single top-level folder named `maddog-on-this-day`, so the zip contains `maddog-on-this-day/on-this-day.php`. Check the finished zip by opening it before you upload. The plugin's Install health panel will warn you if a stray `.git`, `.gitignore` or `.gitattributes` slips through.
 
 ### Upgrading from WP-on-this-day
 
@@ -150,7 +150,7 @@ The plugin checks itself, because documentation only helps people who read it. *
 
 - the folder is not named `maddog-on-this-day` (for example `maddog-on-this-day-main` from Download ZIP, or `WP-on-this-day` from before the plugin was renamed), which would make the next proper install a second copy;
 - a second copy of the plugin is installed in `wp-content/plugins`;
-- repository-only files such as `.gitignore`, `.gitattributes` or `.github` are present, which a release zip never contains and usually means the zip was made by hand from a working copy;
+- repository-only files or development tooling are present, such as `.gitignore`, `.gitattributes`, `.github` (the GitHub Actions workflows), `composer.json`/`composer.lock`, `.phpcs.xml.dist`, `vendor/` or `node_modules/`. A release zip never contains these, so they usually mean the zip was made by hand from a working copy;
 - a `.git` directory is present. The plugin makes one request to your own site to test whether the server actually serves it (the result is cached for a day), and reports an error if it does.
 
 ### After activating
@@ -174,7 +174,7 @@ Avoid building the zip with PowerShell's `Compress-Archive` on Windows. It can w
 
 Every pull request, push to `main` and published release runs `.github/workflows/plugin-checks.yml`:
 
-- **WordPress Plugin Check**, the same tool the WordPress.org plugin review team uses. It runs against the release copy of the plugin (built with `git archive`, as above), so it checks exactly what ships.
+- **WordPress Plugin Check**, the same tool the WordPress.org plugin review team uses. It runs against the release copy of the plugin (built with `git archive`, as above), so it checks exactly what ships. The bundled `.htaccess` is excluded from the check: Plugin Check rejects hidden files, but this one is a deliberate second line of defence (see above).
 - **PHPCS** with the WordPress Coding Standards (`WordPress-Extra`, which includes every `WordPress.Security` sniff for escaping, sanitising, nonces and SQL), plus `PHPCompatibilityWP` checked against PHP 7.0 and later. The ruleset is `.phpcs.xml.dist`.
 
 Composer is used only for this tooling; the plugin itself has no dependencies. To run PHPCS locally:

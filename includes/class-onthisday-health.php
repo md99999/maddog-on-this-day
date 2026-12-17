@@ -92,10 +92,30 @@ class OnThisDay_Health {
 		);
 	}
 
-	/** Repository-only files that a release zip leaves out, so their presence means a hand-made zip or a copied working tree. */
+	/**
+	 * Repository-only files and development tooling that a release zip leaves out (see .gitattributes),
+	 * so their presence means a hand-made zip or a copied working tree. Fixed names only: nothing here
+	 * comes from user input, and file_exists() is never given a path outside the plugin folder.
+	 */
+	const DEV_FILES = array(
+		'.gitignore',
+		'.gitattributes',
+		'.github',
+		'.svn',
+		'.phpcs.xml.dist',
+		'phpcs.xml',
+		'phpcs.xml.dist',
+		'composer.json',
+		'composer.lock',
+		'vendor',
+		'build',
+		'node_modules',
+		'.wp-env.json',
+	);
+
 	private static function check_dev_files() {
 		$found = array();
-		foreach ( array( '.gitignore', '.gitattributes', '.github', '.svn' ) as $name ) {
+		foreach ( self::DEV_FILES as $name ) {
 			if ( file_exists( ONTHISDAY_PLUGIN_DIR . $name ) ) {
 				$found[] = $name;
 			}
@@ -104,14 +124,23 @@ class OnThisDay_Health {
 			return null;
 		}
 		$list = '<code>' . implode( '</code>, <code>', array_map( 'esc_html', $found ) ) . '</code>';
+		$body = '<p>Found in <code>' . esc_html( self::folder() ) . '</code>: ' . $list . '. A release zip does not'
+			. ' contain these, so this copy was probably zipped by hand from a working copy of the repository.</p>';
+		if ( is_dir( ONTHISDAY_PLUGIN_DIR . '.github' ) ) {
+			$body .= '<p><code>.github</code> holds the project\'s GitHub Actions workflows (its CI configuration).'
+				. ' They only run on GitHub and do nothing on a web server, but they describe the build and test setup'
+				. ' and have no reason to be published on this site.</p>';
+		}
+		if ( is_dir( ONTHISDAY_PLUGIN_DIR . 'vendor' ) || is_dir( ONTHISDAY_PLUGIN_DIR . 'node_modules' ) ) {
+			$body .= '<p><code>vendor</code> or <code>node_modules</code> holds third-party development tools. The plugin'
+				. ' does not use them, and code like this on a web server is a common target, so delete it.</p>';
+		}
+		$body .= '<p>The bundled <code>.htaccess</code> blocks most of these files on Apache, but nginx ignores it.'
+			. ' Install a zip built with <code>git archive</code> as the <a href="' . esc_url( self::BUILD_DOCS_URL ) . '">README</a> describes, or delete these files.</p>';
 		return array(
 			'level' => 'warning',
-			'title' => 'Repository files are present in the plugin folder',
-			'body'  => '<p>Found in <code>' . esc_html( self::folder() ) . '</code>: ' . $list . '. A release zip does not'
-				. ' contain these, so this copy was probably zipped by hand from a working copy of the repository.</p>'
-				. '<p>They hold no secrets and do not affect the plugin, and the bundled <code>.htaccess</code> blocks them'
-				. ' on Apache, but they are a sign the copy may carry other files that do not belong on a web server.'
-				. ' Install a zip built with <code>git archive</code> as the <a href="' . esc_url( self::BUILD_DOCS_URL ) . '">README</a> describes, or delete these files.</p>',
+			'title' => 'Repository or development files are present in the plugin folder',
+			'body'  => $body,
 		);
 	}
 
@@ -157,8 +186,11 @@ class OnThisDay_Health {
 			if ( '.' === $entry || '..' === $entry || $entry === $here || ! is_dir( $dir . '/' . $entry ) ) {
 				continue;
 			}
-			// The main file name alone could belong to an unrelated plugin, so also require one of ours.
-			if ( file_exists( $dir . '/' . $entry . '/' . self::MAIN_FILE ) && file_exists( $dir . '/' . $entry . '/includes/class-events-api.php' ) ) {
+			// The main file name alone could belong to an unrelated plugin, so also require one of ours
+			// (named class-onthisday-events-api.php from 1.6.3, class-events-api.php before that).
+			$base = $dir . '/' . $entry;
+			if ( file_exists( $base . '/' . self::MAIN_FILE )
+				&& ( file_exists( $base . '/includes/class-onthisday-events-api.php' ) || file_exists( $base . '/includes/class-events-api.php' ) ) ) {
 				$found[] = $entry;
 			}
 		}

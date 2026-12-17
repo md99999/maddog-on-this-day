@@ -82,6 +82,10 @@ jobs:
         uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
         with:
           build-dir: './build/maddog-on-this-day'
+          # Plugin Check rejects hidden files. The bundled .htaccess is a deliberate hardening layer
+          # (it blocks .git, Markdown, logs and other leftovers on Apache), so it is excluded by name;
+          # any other hidden file in the release still fails the check.
+          exclude-files: '.htaccess'
           # Results go to annotations and the job log. An empty token skips the PR comment,
           # which would otherwise need a write-scoped token.
           repo-token: ''
