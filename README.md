@@ -131,6 +131,7 @@ Building with `git archive` (below) is strongly preferred. If you make the zip m
 
 - `.git/` (the whole project history), `.svn/`, and `.github/`
 - `.gitignore` and `.gitattributes`
+- development tooling: `composer.json`, `composer.lock`, `.phpcs.xml.dist`, `vendor/` and `build/`
 - `docs/` and `README.md` (documentation for the repository, not part of the plugin; read them on GitHub)
 - any `.zip` files, such as an earlier build sitting in the same folder
 - editor and OS leftovers: `.idea/`, `.vscode/`, `.DS_Store`, `Thumbs.db`, `desktop.ini`
@@ -165,9 +166,25 @@ There is nothing to compile. A release zip is the tracked files inside a `maddog
 git archive --format=zip --prefix=maddog-on-this-day/ -o maddog-on-this-day-<version>.zip HEAD
 ```
 
-Use the version from the plugin header in `on-this-day.php`. This builds from the last commit (so uncommitted or stray files never ship), writes the forward-slash paths WordPress requires, and leaves out repo-only files (`.gitignore`, `.gitattributes`, `docs/`, `README.md`). Upload the result via **Plugins > Add New Plugin > Upload Plugin**; if a previous version is installed, choose **Replace current with uploaded**.
+Use the version from the plugin header in `on-this-day.php`. This builds from the last commit (so uncommitted or stray files never ship), writes the forward-slash paths WordPress requires, and leaves out repo-only files (`.gitignore`, `.gitattributes`, `.github/`, `docs/`, `README.md`, and the development tooling `composer.json`, `composer.lock` and `.phpcs.xml.dist`). Upload the result via **Plugins > Add New Plugin > Upload Plugin**; if a previous version is installed, choose **Replace current with uploaded**.
 
 Avoid building the zip with PowerShell's `Compress-Archive` on Windows. It can write backslash path separators, which produce broken installs on Linux hosts.
+
+## Automated checks
+
+Every pull request, push to `main` and published release runs `.github/workflows/plugin-checks.yml`:
+
+- **WordPress Plugin Check**, the same tool the WordPress.org plugin review team uses. It runs against the release copy of the plugin (built with `git archive`, as above), so it checks exactly what ships.
+- **PHPCS** with the WordPress Coding Standards (`WordPress-Extra`, which includes every `WordPress.Security` sniff for escaping, sanitising, nonces and SQL), plus `PHPCompatibilityWP` checked against PHP 7.0 and later. The ruleset is `.phpcs.xml.dist`.
+
+Composer is used only for this tooling; the plugin itself has no dependencies. To run PHPCS locally:
+
+```
+composer install
+composer lint
+```
+
+`composer lint:fix` runs `phpcbf` to fix what can be fixed automatically. Review its changes before committing.
 
 ## Documentation
 
