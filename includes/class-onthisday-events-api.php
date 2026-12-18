@@ -33,6 +33,48 @@ class OnThisDay_Events_API {
 	const DEFAULT_FAITH_KEYWORDS = 'church, pope, priest, theologian, bishop, archbishop, cardinal, pastor, lutheran, protestant, catholic, missionary, nun, abbot, evangelist';
 
 	/**
+	 * The current moment in the site's timezone (Settings > General).
+	 *
+	 * Built from the site's timezone settings rather than PHP's default timezone, so the date is right
+	 * even if another plugin calls date_default_timezone_set(). Works on WordPress 4.7+, which has no
+	 * wp_timezone() or current_datetime() (both arrived in 5.3).
+	 *
+	 * @return DateTimeImmutable
+	 */
+	public static function local_now() {
+		return new DateTimeImmutable( 'now', self::site_timezone() );
+	}
+
+	/**
+	 * Seconds from $now until the next local midnight, at least an hour, for cache lifetimes.
+	 * Uses the DateTime clock, so days that are 23 or 25 hours long around DST changes come out right.
+	 *
+	 * @param DateTimeImmutable $now From local_now().
+	 * @return int
+	 */
+	public static function seconds_until_midnight( DateTimeImmutable $now ) {
+		return max( $now->modify( 'tomorrow' )->getTimestamp() - $now->getTimestamp(), HOUR_IN_SECONDS );
+	}
+
+	/** The site's timezone, like wp_timezone(): a named zone if one is set, else the UTC offset. */
+	private static function site_timezone() {
+		$name = get_option( 'timezone_string' );
+		if ( is_string( $name ) && '' !== $name ) {
+			try {
+				return new DateTimeZone( $name );
+			} catch ( Exception $e ) {
+				OnThisDay_Http::log( 'invalid timezone_string, using gmt_offset', '', 'timezone' );
+			}
+		}
+		$offset  = (float) get_option( 'gmt_offset', 0 );
+		$offset  = max( -14.0, min( 14.0, $offset ) );
+		$seconds = (int) round( $offset * HOUR_IN_SECONDS );
+		$sign    = $seconds < 0 ? '-' : '+';
+		$seconds = abs( $seconds );
+		return new DateTimeZone( sprintf( '%s%02d:%02d', $sign, intdiv( $seconds, HOUR_IN_SECONDS ), intdiv( $seconds % HOUR_IN_SECONDS, MINUTE_IN_SECONDS ) ) );
+	}
+
+	/**
 	 * Get a randomly-selected, year-ascending list of events for today.
 	 *
 	 * @param int    $count Number of events to return.
@@ -99,9 +141,9 @@ class OnThisDay_Events_API {
 		$mode     = in_array( $mode, self::MODES, true ) ? $mode : 'mix';
 		$keywords = self::faith_keywords();
 
-		$now   = current_time( 'timestamp' );
-		$month = (int) date( 'n', $now );
-		$day   = (int) date( 'j', $now );
+		$now   = self::local_now();
+		$month = (int) $now->format( 'n' );
+		$day   = (int) $now->format( 'j' );
 
 		$cache_key = 'onthisday_' . self::CACHE_VERSION . '_' . $type . '_' . $mode . '_' . $month . '_' . $day . '_' . $count . '_' . substr( md5( implode( ',', $keywords ) ), 0, 8 );
 		$cached    = get_transient( $cache_key );
@@ -161,8 +203,7 @@ class OnThisDay_Events_API {
 		);
 
 		// Cache until local midnight so the list stays stable for the rest of the day.
-		$seconds_until_midnight = strtotime( 'tomorrow', $now ) - $now;
-		set_transient( $cache_key, $selected, max( $seconds_until_midnight, HOUR_IN_SECONDS ) );
+		set_transient( $cache_key, $selected, self::seconds_until_midnight( $now ) );
 
 		return $selected;
 	}
@@ -187,7 +228,7 @@ class OnThisDay_Events_API {
 			return array();
 		}
 
-		set_transient( $key, $pool, max( strtotime( 'tomorrow', $now ) - $now, HOUR_IN_SECONDS ) );
+		set_transient( $key, $pool, self::seconds_until_midnight( $now ) );
 		return $pool;
 	}
 

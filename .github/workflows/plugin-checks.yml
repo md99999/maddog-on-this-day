@@ -1,0 +1,91 @@
+name: Plugin checks
+
+# Runs WordPress Plugin Check and PHPCS (WordPress Coding Standards, security sniffs,
+# PHP compatibility) on pull requests, on pushes to main and on published releases.
+#
+# Hardening notes:
+# - Every third-party action is pinned to a full commit SHA (tag in the trailing comment),
+#   so a moved or hijacked tag cannot change what runs here. Dependabot keeps the pins current.
+# - The workflow token is read-only. "pull_request" (not "pull_request_target") is used, so
+#   forked PRs run with a read-only token and no secrets.
+# - Checkouts do not persist the token in .git/config.
+# - Composer installs from composer.lock, so PHPCS and its standards are version- and hash-locked.
+
+on:
+  pull_request:
+  push:
+    branches:
+      - main
+  release:
+    types:
+      - published
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  phpcs:
+    name: PHPCS (WPCS + security + PHP compatibility)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: '8.3'
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer.json and composer.lock
+        run: composer validate --strict --no-check-publish
+
+      - name: Install PHPCS and coding standards from the lock file
+        run: composer install --no-interaction --no-progress --prefer-dist
+
+      - name: Audit development dependencies
+        run: composer audit --no-interaction
+
+      - name: Run PHPCS
+        run: vendor/bin/phpcs --no-colors --report-full --report-summary
+
+  plugin-check:
+    name: WordPress Plugin Check
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Build the plugin the way a release is built: "git archive" honours the export-ignore
+      # rules in .gitattributes, so Plugin Check sees exactly the files that ship, under the
+      # plugin's real slug rather than the repository name.
+      - name: Build the release copy of the plugin
+        run: |
+          set -euo pipefail
+          mkdir -p build
+          git archive --format=tar --prefix=maddog-on-this-day/ HEAD | tar -x -C build
+          find build/maddog-on-this-day -type f | sort
+
+      - name: Run Plugin Check
+        uses: WordPress/plugin-check-action@10857da14b6c2246d15402b3e69f777edcf8c12e # v1.1.9
+        with:
+          build-dir: './build/maddog-on-this-day'
+          # Plugin Check rejects hidden files. The bundled .htaccess is a deliberate hardening layer
+          # (it blocks .git, Markdown, logs and other leftovers on Apache), so it is excluded by name;
+          # any other hidden file in the release still fails the check.
+          exclude-files: '.htaccess'
+          # Results go to annotations and the job log. An empty token skips the PR comment,
+          # which would otherwise need a write-scoped token.
+          repo-token: ''

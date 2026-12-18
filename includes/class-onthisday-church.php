@@ -36,11 +36,11 @@ class OnThisDay_Church {
 	 * @return array|null ['day' => array|null, 'feasts' => array|null], or null if both sources failed.
 	 */
 	public static function get_today( $max_feasts ) {
-		$now  = current_time( 'timestamp' );
-		$day  = self::get_calendar_day( (int) date( 'Y', $now ), (int) date( 'n', $now ), (int) date( 'j', $now ), $now );
+		$now  = OnThisDay_Events_API::local_now();
+		$day  = self::get_calendar_day( (int) $now->format( 'Y' ), (int) $now->format( 'n' ), (int) $now->format( 'j' ), $now );
 		$skip = $day ? implode( ' ', wp_list_pluck( $day['celebrations'], 'title' ) ) : '';
 
-		$feasts = self::get_feasts( (int) date( 'n', $now ), (int) date( 'j', $now ), max( 1, min( 5, (int) $max_feasts ) ), $skip, $now );
+		$feasts = self::get_feasts( (int) $now->format( 'n' ), (int) $now->format( 'j' ), max( 1, min( 5, (int) $max_feasts ) ), $skip, $now );
 
 		if ( null === $day && null === $feasts ) {
 			return null;
@@ -108,7 +108,7 @@ class OnThisDay_Church {
 			'season'       => $season,
 			'celebrations' => $celebrations,
 		);
-		set_transient( $key, $result, self::seconds_until_midnight( $now ) );
+		set_transient( $key, $result, OnThisDay_Events_API::seconds_until_midnight( $now ) );
 		return $result;
 	}
 
@@ -153,7 +153,7 @@ class OnThisDay_Church {
 			$feasts = array_values( array_intersect_key( $feasts, array_flip( (array) $keys ) ) );
 		}
 
-		set_transient( $key, $feasts, self::seconds_until_midnight( $now ) );
+		set_transient( $key, $feasts, OnThisDay_Events_API::seconds_until_midnight( $now ) );
 		return $feasts;
 	}
 
@@ -213,9 +213,5 @@ class OnThisDay_Church {
 			}
 		}
 		return $words;
-	}
-
-	private static function seconds_until_midnight( $now ) {
-		return max( strtotime( 'tomorrow', $now ) - $now, HOUR_IN_SECONDS );
 	}
 }

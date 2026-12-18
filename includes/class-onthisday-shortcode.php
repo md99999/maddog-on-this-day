@@ -14,8 +14,14 @@ class OnThisDay_Shortcode {
 		add_action( 'wp_enqueue_scripts', array( __CLASS__, 'enqueue_assets' ) );
 	}
 
+	/**
+	 * Registers the stylesheet, and enqueues it in the page head only where the list is likely to
+	 * appear: a placed widget, or a singular post whose content has the shortcode. Anywhere else
+	 * (a shortcode in an excerpt, a block template, a page builder), render_html() enqueues it on
+	 * demand and WordPress prints it in the footer, so the list is always styled.
+	 */
 	public static function enqueue_assets() {
-		wp_enqueue_style(
+		wp_register_style(
 			'on-this-day',
 			ONTHISDAY_PLUGIN_URL . 'assets/css/style.css',
 			array(),
@@ -29,6 +35,19 @@ class OnThisDay_Shortcode {
 				'.on-this-day, .widget_on_this_day_widget { background: transparent !important; background-image: none !important; }'
 			);
 		}
+
+		if ( self::page_uses_plugin() ) {
+			wp_enqueue_style( 'on-this-day' );
+		}
+	}
+
+	/** True when the current request shows the widget, or a singular post containing the shortcode. */
+	private static function page_uses_plugin() {
+		if ( is_active_widget( false, false, 'on_this_day_widget', true ) ) {
+			return true;
+		}
+		$post = is_singular() ? get_post() : null;
+		return $post instanceof WP_Post && has_shortcode( (string) $post->post_content, 'on_this_day' );
 	}
 
 	/**
@@ -86,6 +105,9 @@ class OnThisDay_Shortcode {
 	 * @return string
 	 */
 	public static function render_html( $count, $mode = 'mix', $church = null ) {
+		// Late enqueue for pages enqueue_assets() could not predict; a no-op if already enqueued.
+		wp_enqueue_style( 'on-this-day' );
+
 		$show_church = null === $church ? 'mix' !== $mode : (bool) $church;
 
 		$events = OnThisDay_Events_API::get_events( $count, $mode );
@@ -94,25 +116,26 @@ class OnThisDay_Shortcode {
 
 		// Null means the feed could not be loaded; an empty array means nothing qualified (faith-only mode).
 		if ( null === $events && null === $births && null === $church ) {
-			return '<p class="on-this-day-empty">' . esc_html__( 'No historical events could be loaded right now.', 'on-this-day' ) . '</p>';
+			return '<p class="on-this-day-empty">' . esc_html__( 'No historical events could be loaded right now.', 'maddog-on-this-day' ) . '</p>';
 		}
 
-		$now         = current_time( 'timestamp' );
-		$today_label = date_i18n( 'F j', $now );
-		$source_url  = 'https://en.wikipedia.org/wiki/' . date( 'F_j', $now );
+		$now         = OnThisDay_Events_API::local_now();
+		$today_label = date_i18n( 'F j', $now->getTimestamp() + $now->getOffset() );
+		// DateTime::format() always writes English month names, which is what the Wikipedia URL needs.
+		$source_url = 'https://en.wikipedia.org/wiki/' . $now->format( 'F_j' );
 
 		$sections = array(
 			array(
 				'items'   => $events,
 				'class'   => 'on-this-day-heading',
 				/* translators: %s: Month and day, e.g. "September 23". */
-				'heading' => sprintf( __( 'On This Day: %s', 'on-this-day' ), $today_label ),
+				'heading' => sprintf( __( 'On This Day: %s', 'maddog-on-this-day' ), $today_label ),
 			),
 			array(
 				'items'   => $births,
 				'class'   => 'on-this-day-heading on-this-day-births-heading',
 				/* translators: %s: Month and day, e.g. "September 23". */
-				'heading' => sprintf( __( 'Born on This Day: %s', 'on-this-day' ), $today_label ),
+				'heading' => sprintf( __( 'Born on This Day: %s', 'maddog-on-this-day' ), $today_label ),
 			),
 		);
 
@@ -133,18 +156,18 @@ class OnThisDay_Shortcode {
 				<?php if ( $section['items'] ) : ?>
 					<?php self::render_items( $section['items'] ); ?>
 				<?php else : ?>
-					<p class="on-this-day-none"><?php esc_html_e( 'Nothing to Report Today', 'on-this-day' ); ?></p>
+					<p class="on-this-day-none"><?php esc_html_e( 'Nothing to Report Today', 'maddog-on-this-day' ); ?></p>
 				<?php endif; ?>
 			<?php endforeach; ?>
 			<p class="on-this-day-footer">
-				<?php esc_html_e( 'Maddog On This Day news sourced from', 'on-this-day' ); ?>
-				<a href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Wikipedia', 'on-this-day' ); ?></a>
-				(<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'CC BY-SA 4.0', 'on-this-day' ); ?></a>)
+				<?php esc_html_e( 'Maddog On This Day news sourced from', 'maddog-on-this-day' ); ?>
+				<a href="<?php echo esc_url( $source_url ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Wikipedia', 'maddog-on-this-day' ); ?></a>
+				(<a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'CC BY-SA 4.0', 'maddog-on-this-day' ); ?></a>)
 				-sysop- &middot;
-				<a href="https://github.com/md99999/maddog-on-this-day" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Source on GitHub', 'on-this-day' ); ?></a>
+				<a href="https://github.com/md99999/maddog-on-this-day" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Source on GitHub', 'maddog-on-this-day' ); ?></a>
 				<?php if ( $church && $church['day'] ) : ?>
-					&middot; <?php esc_html_e( 'Liturgical calendar from the', 'on-this-day' ); ?>
-					<a href="<?php echo esc_url( OnThisDay_Church::CALENDAR_HOME ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Church Calendar API', 'on-this-day' ); ?></a>
+					&middot; <?php esc_html_e( 'Liturgical calendar from the', 'maddog-on-this-day' ); ?>
+					<a href="<?php echo esc_url( OnThisDay_Church::CALENDAR_HOME ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Church Calendar API', 'maddog-on-this-day' ); ?></a>
 				<?php endif; ?>
 			</p>
 		</div>
@@ -165,7 +188,7 @@ class OnThisDay_Shortcode {
 		<h3 class="on-this-day-heading on-this-day-church-heading">
 			<?php
 			/* translators: %s: Month and day, e.g. "September 23". */
-			echo esc_html( sprintf( __( 'Today in the Church: %s', 'on-this-day' ), $today_label ) );
+			echo esc_html( sprintf( __( 'Today in the Church: %s', 'maddog-on-this-day' ), $today_label ) );
 			?>
 		</h3>
 		<?php if ( $day && $day['celebrations'] ) : ?>
@@ -173,7 +196,7 @@ class OnThisDay_Shortcode {
 				<?php foreach ( $day['celebrations'] as $c ) : ?>
 					<li>
 						<?php if ( $c['colour'] ) : ?>
-							<span class="on-this-day-colour on-this-day-colour-<?php echo esc_attr( $c['colour'] ); ?>" title="<?php echo esc_attr( sprintf( /* translators: %s: liturgical colour, e.g. "white". */ __( 'Liturgical colour: %s', 'on-this-day' ), $c['colour'] ) ); ?>"></span>
+							<span class="on-this-day-colour on-this-day-colour-<?php echo esc_attr( $c['colour'] ); ?>" title="<?php echo esc_attr( sprintf( /* translators: %s: liturgical colour, e.g. "white". */ __( 'Liturgical colour: %s', 'maddog-on-this-day' ), $c['colour'] ) ); ?>"></span>
 						<?php endif; ?>
 						<span class="on-this-day-church-title"><?php echo esc_html( $c['title'] ); ?></span>
 						<?php if ( $c['rank'] ) : ?>
@@ -188,7 +211,7 @@ class OnThisDay_Shortcode {
 		<?php endif; ?>
 		<?php if ( $feasts ) : ?>
 			<p class="on-this-day-church-also">
-				<?php esc_html_e( 'Also commemorated:', 'on-this-day' ); ?>
+				<?php esc_html_e( 'Also commemorated:', 'maddog-on-this-day' ); ?>
 				<?php foreach ( $feasts as $i => $feast ) : ?>
 					<?php
 					if ( $i > 0 ) {
